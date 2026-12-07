@@ -905,6 +905,20 @@ final class BudsController: NSObject, ObservableObject, IOBluetoothRFCOMMChannel
         for frame in parser.feed(bytes) { handle(frame) }
     }
 
+    /// Screenshots only (`--snapshot --demo`): replay replies captured from real Buds Pro 3 through
+    /// the normal parsers, so the UI shows a typical session without the buds being in range.
+    func loadDemoState(frames: [[UInt8]]) {
+        stopForDemo()
+        deviceName = "OnePlus Buds Pro 3"
+        link = .connected
+        for bytes in frames { for frame in parser.feed(bytes) { handle(frame) } }
+    }
+
+    private func stopForDemo() {
+        retryTimer?.invalidate(); healthTimer?.invalidate(); pollTimer?.invalidate(); idleTimer?.invalidate()
+        connectNotification?.unregister()
+    }
+
     // MARK: - Frames
 
     private func send(_ command: UInt16, _ payload: [UInt8] = []) {

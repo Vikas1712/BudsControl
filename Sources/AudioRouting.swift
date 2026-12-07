@@ -5,7 +5,7 @@ import Foundation
 /// default output again after they're brought back to this Mac.
 enum BudsAudio {
     /// The output device whose UID carries the buds' Bluetooth address (UIDs look like
-    /// "40-72-18-CF-5C-DC:output").
+    /// "AA-BB-CC-DD-EE-FF:output").
     static func outputDevice(forAddress address: String?) -> AudioDeviceID? {
         guard let key = address?.uppercased().replacingOccurrences(of: ":", with: "-") else { return nil }
         return allDevices().first { id in

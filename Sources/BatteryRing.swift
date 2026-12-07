@@ -8,6 +8,8 @@ struct BatteryRing: View {
     var size: CGFloat = 32
     var lineWidth: CGFloat = 2.5
     var symbol = "airpodspro"
+    /// A short label ("L", "R") drawn instead of the symbol; reads better than a tiny glyph.
+    var letter: String? = nil
 
     var body: some View {
         ZStack {
@@ -16,8 +18,12 @@ struct BatteryRing: View {
                 .trim(from: 0, to: CGFloat(level ?? 0) / 100)
                 .stroke(color, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
                 .rotationEffect(.degrees(-90))
-            Image(systemName: symbol)
-                .font(.system(size: size * 0.42, weight: .medium))
+            if let letter {
+                Text(letter).font(.system(size: size * 0.42, weight: .bold, design: .rounded))
+            } else {
+                Image(systemName: symbol)
+                    .font(.system(size: size * 0.42, weight: .medium))
+            }
         }
         .frame(width: size, height: size)
         .animation(.snappy, value: level)

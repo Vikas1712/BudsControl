@@ -6,8 +6,8 @@ struct BatteryCards: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            BatteryCard(name: "Left", symbol: "airpod.left", battery: buds.left, status: status(1, buds.left))
-            BatteryCard(name: "Right", symbol: "airpod.right", battery: buds.right, status: status(2, buds.right))
+            BatteryCard(name: "Left", symbol: "L", battery: buds.left, status: status(1, buds.left))
+            BatteryCard(name: "Right", symbol: "R", battery: buds.right, status: status(2, buds.right))
             BatteryCard(name: "Case", symbol: "airpods.chargingcase", battery: buds.caseBattery,
                         status: buds.caseBattery?.charging == true ? "Charging" : buds.caseBattery == nil ? "Closed" : "Case")
         }
@@ -33,7 +33,7 @@ private struct BatteryCard: View {
     var body: some View {
         VStack(spacing: 4) {
             BatteryRing(level: battery?.level, charging: battery?.charging == true, size: 30, lineWidth: 2.5,
-                        symbol: symbol)
+                        symbol: symbol, letter: symbol.count == 1 ? symbol : nil)
             HStack(spacing: 1) {
                 if battery?.charging == true {
                     Image(systemName: "bolt.fill").font(.system(size: 9)).foregroundStyle(.green)

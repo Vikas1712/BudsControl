@@ -57,6 +57,9 @@ final class BatteryEstimator: ObservableObject {
     private var subscription: AnyCancellable?
     private static let rateKey = "batteryRatePerMin"
 
+    /// Screenshots only: show what a measured rate looks like.
+    func setDemo(remaining: TimeInterval) { self.remaining = remaining }
+
     func observe(_ buds: BudsController) {
         subscription = Publishers.CombineLatest3(buds.$left, buds.$right, buds.$wear)
             .receive(on: DispatchQueue.main)

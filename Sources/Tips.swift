@@ -55,7 +55,7 @@ enum Tips {
         }
         if let phone = i.otherHost, !i.released, !i.autoRelease {
             tips.append(Tip(id: "autoRelease", symbol: "iphone.and.arrow.right.outward",
-                            text: "\(phone) is connected too. Hand it the audio when this Mac is quiet?",
+                            text: "Switch to \(phone) automatically when this Mac is quiet?",
                             actionTitle: "Turn on", action: .enableAutoRelease))
         }
         if i.released, !i.autoTakeBack {
@@ -91,6 +91,7 @@ struct TipCard: View {
             if let title = tip.actionTitle, let action = tip.action {
                 Button(title) { perform(action) }
                     .buttonStyle(.glassProminent)
+                    .tint(tip.warning ? .orange : .accentColor)
                     .controlSize(.small)
             }
             Button(action: dismiss) {
