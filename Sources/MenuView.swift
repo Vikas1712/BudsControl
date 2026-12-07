@@ -94,6 +94,7 @@ struct MenuView: View {
                 Button("Update available: \(update.version)…") { NSWorkspace.shared.open(update.url) }
             }
             Divider()
+            Button("Version \(UpdateChecker.currentVersion)") {}.disabled(true)
             Button("Quit Buds Control") { NSApp.terminate(nil) }.keyboardShortcut("q")
         } label: {
             Image(systemName: "ellipsis")
