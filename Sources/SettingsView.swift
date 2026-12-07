@@ -51,7 +51,10 @@ private struct GeneralSettings: View {
     @AppStorage("developerMode") private var developerMode = false
     @AppStorage("autoConnect") private var autoConnect = true
     @AppStorage("rememberSettings") private var rememberSettings = false
-
+    @AppStorage("autoRelease") private var autoRelease = false
+    @AppStorage("autoReleaseDelay") private var autoReleaseDelay = 30.0
+    @AppStorage("autoCheckUpdates") private var autoCheckUpdates = true
+    @ObservedObject private var updates = AppModel.shared.updates
     var body: some View {
         Form {
             Section {
@@ -83,6 +86,62 @@ private struct GeneralSettings: View {
                     Text("When the buds connect, put back the noise mode and low latency you last picked in Buds Control.")
                 }
                 Toggle("Show HUD when a shortcut changes mode", isOn: $showHUD)
+            }
+
+            Section {
+                Toggle(isOn: $autoRelease) {
+                    Text("Hand the buds to your phone when this Mac is silent")
+                    Text("If another device is connected to the buds and nothing here has played for a while, let go of them so the phone's audio takes over. Use on this Mac, or the shortcut, brings them back.")
+                }
+                if autoRelease {
+                    Picker("After", selection: $autoReleaseDelay) {
+                        Text("15 seconds").tag(15.0)
+                        Text("30 seconds").tag(30.0)
+                        Text("1 minute").tag(60.0)
+                        Text("2 minutes").tag(120.0)
+                    }
+                }
+                LabeledContent("This Mac") {
+                    if buds.released {
+                        Button("Use on this Mac") { buds.useOnThisMac() }.buttonStyle(.glassProminent)
+                    } else {
+                        Button("Release to phone") { buds.releaseToOtherDevice() }
+                            .buttonStyle(.glass)
+                            .disabled(buds.link != .connected)
+                    }
+                }
+                ForEach(buds.hosts.filter { !$0.isThisMac }) { host in
+                    LabeledContent {
+                        Button(host.connected ? "Disconnect" : "Connect") {
+                            buds.setHost(host, connect: !host.connected)
+                        }
+                        .buttonStyle(.glass)
+                    } label: {
+                        Text(host.name)
+                        Text(host.connected ? "Connected to the buds" : "Paired, not connected")
+                    }
+                }
+            } header: {
+                Text("Switching devices")
+            }
+
+            Section {
+                Toggle("Check for updates automatically", isOn: $autoCheckUpdates)
+                LabeledContent("Version \(UpdateChecker.currentVersion)") {
+                    if let update = updates.available {
+                        Button("Download \(update.version)") { NSWorkspace.shared.open(update.url) }
+                            .buttonStyle(.glassProminent)
+                    } else {
+                        Button(updates.checking ? "Checking…" : "Check now") { updates.check() }
+                            .buttonStyle(.glass)
+                            .disabled(updates.checking)
+                    }
+                }
+                if let result = updates.lastResult {
+                    Text(result).font(.caption).foregroundStyle(.secondary)
+                }
+            } header: {
+                Text("Updates")
             }
 
             Section {

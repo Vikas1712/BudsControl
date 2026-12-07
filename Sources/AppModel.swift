@@ -29,12 +29,20 @@ final class AppModel: ObservableObject {
         registerShortcuts()
     }
 
+    let updates = UpdateChecker()
+
     func start() {
         buds.start()
+        updates.startAutomaticChecks { UserDefaults.standard.object(forKey: "autoCheckUpdates") as? Bool ?? true }
     }
 
     func perform(_ action: ShortcutAction) {
+        if action == .switchDevice {
+            buds.released ? buds.useOnThisMac() : buds.releaseToOtherDevice(reason: "shortcut")
+            return
+        }
         switch action {
+        case .switchDevice: break
         case .cycle: buds.cycleMode()
         case .anc: buds.setMode(.anc)
         case .transparency: buds.setMode(.transparency)

@@ -2,6 +2,7 @@ import SwiftUI
 
 struct MenuView: View {
     @ObservedObject var buds: BudsController
+    @ObservedObject var updates: UpdateChecker
     @Environment(\.openWindow) private var openWindow
     @AppStorage("moreExpanded") private var moreExpanded = false
 
@@ -83,6 +84,15 @@ struct MenuView: View {
         Menu {
             Button("Settings…") { openSettings() }.keyboardShortcut(",")
             Button("Reconnect") { buds.reconnect() }
+            if buds.released {
+                Button("Use on this Mac") { buds.useOnThisMac() }
+            } else if buds.link == .connected {
+                Button("Release to phone") { buds.releaseToOtherDevice() }
+            }
+            if let update = updates.available {
+                Divider()
+                Button("Update available: \(update.version)…") { NSWorkspace.shared.open(update.url) }
+            }
             Divider()
             Button("Quit Buds Control") { NSApp.terminate(nil) }.keyboardShortcut("q")
         } label: {
@@ -162,11 +172,15 @@ struct MenuView: View {
     private var disconnected: some View {
         HStack(spacing: 8) {
             if buds.link == .connecting { ProgressView().controlSize(.small) }
-            Text(buds.link == .connecting ? "Connecting…" : "Buds not connected to this Mac")
+            Text(buds.link == .connecting ? "Connecting…" : buds.released ? "Released to your phone" : "Buds not connected to this Mac")
                 .font(.caption)
                 .foregroundStyle(.secondary)
             Spacer(minLength: 0)
-            if buds.link != .connecting {
+            if buds.released {
+                Button("Use on this Mac") { buds.useOnThisMac() }
+                    .buttonStyle(.glass)
+                    .controlSize(.small)
+            } else if buds.link != .connecting {
                 Button("Retry") { buds.reconnect() }
                     .buttonStyle(.glass)
                     .controlSize(.small)
