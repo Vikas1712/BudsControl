@@ -3,7 +3,6 @@ import SwiftUI
 struct MenuView: View {
     @ObservedObject var buds: BudsController
     @ObservedObject var updates: UpdateChecker
-    @Environment(\.openWindow) private var openWindow
     @AppStorage("moreExpanded") private var moreExpanded = false
 
     var body: some View {
@@ -91,7 +90,7 @@ struct MenuView: View {
             }
             if let update = updates.available {
                 Divider()
-                Button("Update available: \(update.version)…") { NSWorkspace.shared.open(update.url) }
+                Button("Update available: \(update.version)…") { updates.promptAndInstall() }
             }
             Divider()
             Button("Version \(UpdateChecker.currentVersion)") {}.disabled(true)
@@ -193,22 +192,7 @@ struct MenuView: View {
     }
 
     private func openSettings() {
-        openWindow(id: "settings")
-        bringSettingsToFront()
-    }
-
-    private func bringSettingsToFront() {
-        let focus = {
-            NSApp.activate(ignoringOtherApps: true)
-            for window in NSApp.windows where window.title.contains("Settings") || window.identifier?.rawValue.contains("settings") == true {
-                window.makeKeyAndOrderFront(nil)
-                window.orderFrontRegardless()
-            }
-        }
-        focus()
-        DispatchQueue.main.async(execute: focus)
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1, execute: focus)
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.25, execute: focus)
+        SettingsWindow.shared.show()
     }
 }
 

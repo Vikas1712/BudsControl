@@ -30,15 +30,6 @@ struct SettingsView: View {
         .frame(width: 560)
         .frame(minHeight: 480)
         .onChange(of: developerMode) { _, on in if !on && ui.tab == "developer" { ui.tab = "general" } }
-        .onAppear {
-            NSApp.activate(ignoringOtherApps: true)
-            DispatchQueue.main.async {
-                for window in NSApp.windows where window.title.contains("Settings") || window.identifier?.rawValue.contains("settings") == true {
-                    window.makeKeyAndOrderFront(nil)
-                    window.orderFrontRegardless()
-                }
-            }
-        }
     }
 }
 
@@ -54,6 +45,8 @@ private struct GeneralSettings: View {
     @AppStorage("autoRelease") private var autoRelease = false
     @AppStorage("autoReleaseDelay") private var autoReleaseDelay = 60.0
     @AppStorage("autoTakeBack") private var autoTakeBack = true
+    @AppStorage("notify.lowBattery") private var notifyLowBattery = true
+    @AppStorage("notify.switched") private var notifySwitched = true
     @AppStorage("autoCheckUpdates") private var autoCheckUpdates = true
     @ObservedObject private var updates = AppModel.shared.updates
     var body: some View {
@@ -87,6 +80,11 @@ private struct GeneralSettings: View {
                     Text("When the buds connect, put back the noise mode and low latency you last picked in Buds Control.")
                 }
                 Toggle("Show HUD when a shortcut changes mode", isOn: $showHUD)
+            }
+
+            Section("Notifications") {
+                Toggle("Low battery", isOn: $notifyLowBattery)
+                Toggle("Buds switched between this Mac and your phone", isOn: $notifySwitched)
             }
 
             Section {
@@ -134,8 +132,13 @@ private struct GeneralSettings: View {
                 Toggle("Check for updates automatically", isOn: $autoCheckUpdates)
                 LabeledContent("Version \(UpdateChecker.currentVersion)") {
                     if let update = updates.available {
-                        Button("Download \(update.version)") { NSWorkspace.shared.open(update.url) }
-                            .buttonStyle(.glassProminent)
+                        switch updates.install {
+                        case .downloading: ProgressView("Downloading…").controlSize(.small)
+                        case .installing: ProgressView("Installing…").controlSize(.small)
+                        default:
+                            Button("Update to \(update.version)…") { updates.promptAndInstall() }
+                                .buttonStyle(.glassProminent)
+                        }
                     } else {
                         Button(updates.checking ? "Checking…" : "Check now") { updates.check() }
                             .buttonStyle(.glass)

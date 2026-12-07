@@ -33,9 +33,21 @@ struct BatteryRing: View {
 
 /// Menu bar version: a template image so it follows the menu bar's light/dark appearance.
 enum MenuBarIcon {
-    static func image(level: Int?, connected: Bool) -> NSImage {
+    static func image(level: Int?, connected: Bool, released: Bool = false) -> NSImage {
         let size = NSSize(width: 20, height: 18)
         let image = NSImage(size: size, flipped: false) { rect in
+            // Released to the phone: a phone glyph instead of the battery ring, so it's clear the
+            // Mac let go on purpose rather than lost the buds.
+            if released {
+                let config = NSImage.SymbolConfiguration(pointSize: 12, weight: .regular)
+                if let glyph = NSImage(systemSymbolName: "iphone.radiowaves.left.and.right", accessibilityDescription: nil)?
+                    .withSymbolConfiguration(config) {
+                    let g = glyph.size
+                    glyph.draw(in: NSRect(x: (rect.width - g.width) / 2, y: (rect.height - g.height) / 2,
+                                          width: g.width, height: g.height))
+                }
+                return true
+            }
             let diameter: CGFloat = 16.5
             let ringRect = NSRect(x: (rect.width - diameter) / 2, y: (rect.height - diameter) / 2,
                                   width: diameter, height: diameter).insetBy(dx: 0.9, dy: 0.9)
@@ -70,7 +82,8 @@ enum MenuBarIcon {
             return true
         }
         image.isTemplate = true
-        image.accessibilityDescription = level.map { "Buds Control, battery \($0)%" } ?? "Buds Control"
+        image.accessibilityDescription = released ? "Buds Control, buds with your phone"
+            : level.map { "Buds Control, battery \($0)%" } ?? "Buds Control"
         return image
     }
 }

@@ -1,3 +1,4 @@
+import Combine
 import Foundation
 import ServiceManagement
 import SwiftUI
@@ -31,11 +32,44 @@ final class AppModel: ObservableObject {
 
     let updates = UpdateChecker()
     private let releaseWarning = ReleaseWarning()
+    private var observers: Set<AnyCancellable> = []
+    private var lowBattery = LowBatteryWatch()
 
     func start() {
         buds.start()
         releaseWarning.observe(buds)
+        observeForNotifications()
         updates.startAutomaticChecks { UserDefaults.standard.object(forKey: "autoCheckUpdates") as? Bool ?? true }
+    }
+
+    private func observeForNotifications() {
+        buds.$released.removeDuplicates().dropFirst().receive(on: DispatchQueue.main)
+            .sink { [weak self] released in
+                guard let self else { return }
+                if released {
+                    Notifier.shared.post(.switched, title: "Buds handed to \(self.buds.otherHostName ?? "your phone")",
+                                         body: "Play something on this Mac, or use the menu, to bring them back.", id: "switched")
+                }
+            }
+            .store(in: &observers)
+        // "Back on this Mac" once the control channel is up after a release. Synchronous (no
+        // receive(on:)) so it runs while cameBackFromRelease is still set.
+        buds.$link.removeDuplicates()
+            .scan((BudsController.LinkState.searching, BudsController.LinkState.searching)) { ($0.1, $1) }
+            .sink { [weak self] old, new in
+                guard let self, new == .connected, old != .connected, self.buds.cameBackFromRelease else { return }
+                Notifier.shared.post(.switched, title: "\(self.buds.deviceName) back on this Mac", body: "Audio is playing here again.",
+                                     id: "switched")
+            }
+            .store(in: &observers)
+        Publishers.CombineLatest(buds.$left, buds.$right).receive(on: DispatchQueue.main)
+            .sink { [weak self] left, right in
+                guard let self else { return }
+                let level = [left?.level, right?.level].compactMap { $0 }.min()
+                self.lowBattery.update(level: level, charging: left?.charging == true || right?.charging == true,
+                                       deviceName: self.buds.deviceName)
+            }
+            .store(in: &observers)
     }
 
     func perform(_ action: ShortcutAction) {

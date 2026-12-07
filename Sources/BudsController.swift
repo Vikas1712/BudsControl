@@ -411,6 +411,8 @@ final class BudsController: NSObject, ObservableObject, IOBluetoothRFCOMMChannel
 
     /// Set when the buds are brought back on purpose, so the output follows once they're up.
     private var wantDefaultOutput = false
+    /// True from a take-back until the link after it comes up, for the "back on this Mac" message.
+    private(set) var cameBackFromRelease = false
 
     private func applyDefaultOutputIfWanted() {
         guard wantDefaultOutput else { restoreMutedOutput(); return }
@@ -827,7 +829,9 @@ final class BudsController: NSObject, ObservableObject, IOBluetoothRFCOMMChannel
         guard !(link == .connected && channelID == rfcommChannel.getID()) else { return }
         log?(.info, "connected on channel \(rfcommChannel.getID())")
         channelID = rfcommChannel.getID()
+        cameBackFromRelease = wantDefaultOutput
         link = .connected
+        cameBackFromRelease = false
         retryCount = 0
         failedOpens = 0
         nextOpen = .distantPast

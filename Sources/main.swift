@@ -2,7 +2,6 @@ import SwiftUI
 import IOBluetooth
 
 struct BudsControlApp: App {
-    @ObservedObject private var model = AppModel.shared
     @ObservedObject private var buds = AppModel.shared.buds
     @ObservedObject private var updates = AppModel.shared.updates
 
@@ -15,17 +14,10 @@ struct BudsControlApp: App {
             MenuView(buds: buds, updates: updates)
         } label: {
             // Earbuds glyph inside a ring showing the earbuds' battery; dimmed while disconnected.
-            Image(nsImage: MenuBarIcon.image(level: buds.budsBattery, connected: buds.link == .connected))
+            Image(nsImage: MenuBarIcon.image(level: buds.budsBattery, connected: buds.link == .connected,
+                                             released: buds.released))
         }
         .menuBarExtraStyle(.window)
-
-        Window("Buds Control Settings", id: "settings") {
-            SettingsView(model: model)
-        }
-        .windowResizability(.contentSize)
-        .windowToolbarStyle(.unified)
-        .defaultSize(width: 560, height: 600)
-        .defaultPosition(.center)
     }
 }
 
