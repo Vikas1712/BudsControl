@@ -52,7 +52,8 @@ private struct GeneralSettings: View {
     @AppStorage("autoConnect") private var autoConnect = true
     @AppStorage("rememberSettings") private var rememberSettings = false
     @AppStorage("autoRelease") private var autoRelease = false
-    @AppStorage("autoReleaseDelay") private var autoReleaseDelay = 30.0
+    @AppStorage("autoReleaseDelay") private var autoReleaseDelay = 60.0
+    @AppStorage("autoTakeBack") private var autoTakeBack = true
     @AppStorage("autoCheckUpdates") private var autoCheckUpdates = true
     @ObservedObject private var updates = AppModel.shared.updates
     var body: some View {
@@ -91,15 +92,19 @@ private struct GeneralSettings: View {
             Section {
                 Toggle(isOn: $autoRelease) {
                     Text("Hand the buds to your phone when this Mac is silent")
-                    Text("If another device is connected to the buds and nothing here has played for a while, let go of them so the phone's audio takes over. Use on this Mac, or the shortcut, brings them back.")
+                    Text("If your phone is connected to the buds and nothing here has played for a while, let go of them so the phone's audio takes over. A countdown with Keep on Mac shows first.")
                 }
                 if autoRelease {
                     Picker("After", selection: $autoReleaseDelay) {
-                        Text("15 seconds").tag(15.0)
                         Text("30 seconds").tag(30.0)
                         Text("1 minute").tag(60.0)
                         Text("2 minutes").tag(120.0)
+                        Text("5 minutes").tag(300.0)
                     }
+                }
+                Toggle(isOn: $autoTakeBack) {
+                    Text("Bring the buds back when this Mac plays audio")
+                    Text("While they're with your phone, start playing something here and they reconnect to this Mac.")
                 }
                 LabeledContent("This Mac") {
                     if buds.released {

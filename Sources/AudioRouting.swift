@@ -43,6 +43,39 @@ enum BudsAudio {
         }
     }
 
+    // MARK: Default output and mute
+
+    /// The Mac's current default output device (the speakers, once the buds have been released).
+    static func defaultOutput() -> AudioDeviceID? {
+        var id = AudioDeviceID(0)
+        var size = UInt32(MemoryLayout<AudioDeviceID>.size)
+        var address = AudioObjectPropertyAddress(mSelector: kAudioHardwarePropertyDefaultOutputDevice,
+                                                 mScope: kAudioObjectPropertyScopeGlobal,
+                                                 mElement: kAudioObjectPropertyElementMain)
+        guard AudioObjectGetPropertyData(AudioObjectID(kAudioObjectSystemObject), &address, 0, nil, &size, &id) == noErr,
+              id != kAudioObjectUnknown else { return nil }
+        return id
+    }
+
+    private static var muteAddress = AudioObjectPropertyAddress(mSelector: kAudioDevicePropertyMute,
+                                                                mScope: kAudioObjectPropertyScopeOutput,
+                                                                mElement: kAudioObjectPropertyElementMain)
+
+    static func isMuted(_ id: AudioDeviceID) -> Bool? {
+        var muted: UInt32 = 0
+        var size = UInt32(MemoryLayout<UInt32>.size)
+        guard AudioObjectGetPropertyData(id, &muteAddress, 0, nil, &size, &muted) == noErr else { return nil }
+        return muted != 0
+    }
+
+    @discardableResult
+    static func setMuted(_ id: AudioDeviceID, _ on: Bool) -> Bool {
+        var settable: DarwinBoolean = false
+        guard AudioObjectIsPropertySettable(id, &muteAddress, &settable) == noErr, settable.boolValue else { return false }
+        var value: UInt32 = on ? 1 : 0
+        return AudioObjectSetPropertyData(id, &muteAddress, 0, nil, UInt32(MemoryLayout<UInt32>.size), &value) == noErr
+    }
+
     // MARK: Plumbing
 
     private static func allDevices() -> [AudioDeviceID] {

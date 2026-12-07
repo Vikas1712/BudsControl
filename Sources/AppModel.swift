@@ -30,9 +30,11 @@ final class AppModel: ObservableObject {
     }
 
     let updates = UpdateChecker()
+    private let releaseWarning = ReleaseWarning()
 
     func start() {
         buds.start()
+        releaseWarning.observe(buds)
         updates.startAutomaticChecks { UserDefaults.standard.object(forKey: "autoCheckUpdates") as? Bool ?? true }
     }
 

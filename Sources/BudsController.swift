@@ -385,6 +385,9 @@ final class BudsController: NSObject, ObservableObject, IOBluetoothRFCOMMChannel
         log?(.info, "releasing buds from this Mac (\(reason))")
         released = true
         releasedAt = Date()
+        pendingRelease = nil
+        takeBackArmed = false
+        playingSince = nil
         UserDefaults.standard.set(true, forKey: "releasedBuds")
         retryTimer?.invalidate()
         let target = device ?? pairedBuds()
@@ -410,10 +413,11 @@ final class BudsController: NSObject, ObservableObject, IOBluetoothRFCOMMChannel
     private var wantDefaultOutput = false
 
     private func applyDefaultOutputIfWanted() {
-        guard wantDefaultOutput else { return }
+        guard wantDefaultOutput else { restoreMutedOutput(); return }
         wantDefaultOutput = false
         BudsAudio.makeDefaultOutput(address: address) { [weak self] ok in
             self?.log?(.info, ok ? "buds are now the Mac's audio output" : "couldn't select the buds as audio output")
+            self?.restoreMutedOutput()
         }
     }
 
@@ -424,26 +428,112 @@ final class BudsController: NSObject, ObservableObject, IOBluetoothRFCOMMChannel
     var autoRelease: () -> Bool = { UserDefaults.standard.bool(forKey: "autoRelease") }
     var autoReleaseDelay: () -> TimeInterval = {
         let v = UserDefaults.standard.double(forKey: "autoReleaseDelay")
-        return v > 0 ? v : 30
+        return v > 0 ? v : 60
     }
+    /// Whether to bring the buds back when this Mac starts playing audio while they're released.
+    var autoTakeBack: () -> Bool = { UserDefaults.standard.object(forKey: "autoTakeBack") as? Bool ?? true }
+
+    /// The buds can't tell whether the phone is playing (their host list only says "connected"), so
+    /// a silent Mac is only a guess. Before letting go, warn for this long so it can be cancelled.
+    static let releaseWarning: TimeInterval = 5
+    /// Deadline of the warning on screen, if any.
+    @Published private(set) var pendingRelease: Date?
+    /// Set when a warning is cancelled: no more auto-release until this Mac plays audio again.
+    private var autoReleaseSnoozed = false
+
     private var silentSince: Date?
     private var idleTimer: Timer?
 
+    /// The phone the buds would go to, for messages.
+    var otherHostName: String? { hosts.first { !$0.isThisMac && $0.connected }?.name }
+
     func startIdleMonitor() {
         idleTimer?.invalidate()
-        idleTimer = Self.timer(5, repeats: true) { [weak self] in self?.idleTick() }
+        idleTimer = Self.timer(1, repeats: true) { [weak self] in
+            guard let self else { return }
+            if self.released { self.takeBackTick() } else { self.idleTick() }
+        }
+    }
+
+    func cancelPendingRelease() {
+        guard pendingRelease != nil else { return }
+        log?(.info, "auto-release cancelled; waiting until this Mac plays audio again")
+        pendingRelease = nil
+        silentSince = nil
+        autoReleaseSnoozed = true
     }
 
     private func idleTick() {
-        guard autoRelease(), link == .connected, !released, otherHostConnected,
-              let id = BudsAudio.outputDevice(forAddress: address) else { silentSince = nil; return }
-        if BudsAudio.isRunning(id) { silentSince = nil; return }
+        guard autoRelease(), link == .connected, otherHostConnected,
+              let id = BudsAudio.outputDevice(forAddress: address) else {
+            silentSince = nil
+            pendingRelease = nil
+            return
+        }
+        if BudsAudio.isRunning(id) {
+            if pendingRelease != nil { log?(.info, "auto-release cancelled: this Mac is playing audio") }
+            silentSince = nil
+            pendingRelease = nil
+            autoReleaseSnoozed = false
+            return
+        }
+        if autoReleaseSnoozed { return }
+        if let deadline = pendingRelease {
+            if Date() >= deadline {
+                pendingRelease = nil
+                silentSince = nil
+                releaseToOtherDevice(reason: "Mac silent for \(Int(autoReleaseDelay())) s and another device is connected")
+            }
+            return
+        }
         let since = silentSince ?? Date()
         silentSince = since
         if Date().timeIntervalSince(since) >= autoReleaseDelay() {
-            silentSince = nil
-            releaseToOtherDevice(reason: "Mac silent for \(Int(autoReleaseDelay())) s and another device is connected")
+            pendingRelease = Date() + Self.releaseWarning
         }
+    }
+
+    // MARK: Auto take-back
+
+    /// While released, the Mac's output falls back to another device (usually the speakers). If an
+    /// app starts playing there, bring the buds back and mute that device until they're ready, so
+    /// the sound doesn't come out of the speakers in the meantime.
+    private var takeBackArmed = false
+    private var playingSince: Date?
+    private var mutedDuringTakeBack: AudioDeviceID?
+
+    private func takeBackTick() {
+        // Wait a moment after letting go, and until the fallback device has been quiet once, so audio
+        // that was still running when the buds were released doesn't pull them straight back.
+        guard autoTakeBack(), Date().timeIntervalSince(releasedAt) > 8,
+              let output = BudsAudio.defaultOutput(), output != BudsAudio.outputDevice(forAddress: address) else {
+            playingSince = nil
+            return
+        }
+        guard BudsAudio.isRunning(output) else {
+            takeBackArmed = true
+            playingSince = nil
+            return
+        }
+        guard takeBackArmed else { return }
+        // A short system sound isn't a reason to switch: it has to keep playing for 2 s.
+        let since = playingSince ?? Date()
+        playingSince = since
+        guard Date().timeIntervalSince(since) >= 2 else { return }
+        playingSince = nil
+        log?(.info, "this Mac started playing audio, bringing the buds back")
+        if BudsAudio.isMuted(output) == false, BudsAudio.setMuted(output, true) {
+            mutedDuringTakeBack = output
+            // Never leave the speakers muted, even if the buds don't come back.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 20) { [weak self] in self?.restoreMutedOutput() }
+        }
+        useOnThisMac()
+    }
+
+    private func restoreMutedOutput() {
+        guard let id = mutedDuringTakeBack else { return }
+        mutedDuringTakeBack = nil
+        BudsAudio.setMuted(id, false)
     }
 
     // MARK: Per-device actions
