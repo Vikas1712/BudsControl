@@ -540,13 +540,16 @@ final class BudsController: NSObject, ObservableObject, IOBluetoothRFCOMMChannel
 
     // MARK: Per-device actions
 
-    /// Connect or disconnect one of the buds' paired devices (0x040B). The payload layout is a
-    /// best guess, [action, address reversed], and is logged so it can be checked on real buds.
+    /// Connect or disconnect one of the buds' paired devices with 0x040B: [01, address, action].
+    /// Actions (Gadgetbridge's MultipointDeviceAction): 00 disconnect, 01 connect, 02 forget —
+    /// forget unpairs the device, so it's never sent from here. The address uses the same byte
+    /// order as the host list (reversed on OnePlus buds; the Mac's own entry confirms it).
     func setHost(_ host: Host, connect: Bool) {
         if host.isThisMac { connect ? useOnThisMac() : releaseToOtherDevice(reason: "disconnect this Mac"); return }
         let bytes = host.address.split(separator: ":").compactMap { UInt8($0, radix: 16) }.reversed()
         guard bytes.count == 6 else { return }
-        send(Command.multipointSet, [connect ? 0x01 : 0x02] + Array(bytes))
+        let action: UInt8 = connect ? 0x01 : 0x00
+        send(Command.multipointSet, [0x01] + Array(bytes) + [action])
         expectReply()
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in self?.queryHosts() }
     }
@@ -846,9 +849,9 @@ final class BudsController: NSObject, ObservableObject, IOBluetoothRFCOMMChannel
         send(Command.productID)
         // A mode requested while disconnected waits for the product ID, so it uses the right layout.
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in self?.applyQueuedMode() }
-        // Ask for pushes: battery, wear status and noise mode. The first byte is
-        // the number of subscription ids, not a byte count.
-        send(Command.subscribe, [0x03, 0x01, 0x02, 0x03])
+        // Ask for pushes: battery, wear status, noise mode and the multipoint host list. The first
+        // byte is the number of subscription ids, not a byte count.
+        send(Command.subscribe, [0x04, 0x01, 0x02, 0x03, 0x06])
         send(Command.wearStatus)
         send(Command.multipointQuery)
         send(Command.eqQuery)
@@ -1241,7 +1244,10 @@ final class BudsController: NSObject, ObservableObject, IOBluetoothRFCOMMChannel
             let nameLen = Int(p[i + 9])
             guard i + 10 + nameLen <= p.count else { break }
             let name = String(decoding: p[(i + 10)..<(i + 10 + nameLen)], as: UTF8.self)
-            result.append(Host(address: addr, name: name, connected: p[i + 7] == 2, isThisMac: p[i + 8] == 1))
+            // Empty slots come back as an all-zero address with no name.
+            if !p[i..<(i + 6)].allSatisfy({ $0 == 0 }) {
+                result.append(Host(address: addr, name: name, connected: p[i + 7] == 2, isThisMac: p[i + 8] == 1))
+            }
             i += 10 + nameLen
         }
         hosts = result
