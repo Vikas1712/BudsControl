@@ -4,6 +4,7 @@ import IOBluetooth
 struct BudsControlApp: App {
     @ObservedObject private var buds = AppModel.shared.buds
     @ObservedObject private var updates = AppModel.shared.updates
+    @AppStorage("menuBarBattery") private var menuBarBattery = MenuBarBattery.lowest
 
     init() {
         AppModel.shared.start()
@@ -11,11 +12,12 @@ struct BudsControlApp: App {
 
     var body: some Scene {
         MenuBarExtra {
-            MenuView(buds: buds, updates: updates)
+            MenuView(buds: buds, updates: updates, estimator: AppModel.shared.estimator)
         } label: {
             // Earbuds glyph inside a ring showing the earbuds' battery; dimmed while disconnected.
             Image(nsImage: MenuBarIcon.image(level: buds.budsBattery, connected: buds.link == .connected,
-                                             released: buds.released))
+                                             released: buds.released,
+                                             text: menuBarBattery.text(left: buds.left, right: buds.right)))
         }
         .menuBarExtraStyle(.window)
     }
