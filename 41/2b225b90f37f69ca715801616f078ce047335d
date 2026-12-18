@@ -1,0 +1,21 @@
+Sources/UpdateChecker.swift
+  s_270495d54d89ef::t_cab0f01b1932a0 21,48-49,81-83
+build.sh
+  s_270495d54d89ef::t_608d3710a8d93a 40-41
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "412b225b90f37f69ca715801616f078ce047335d",
+  "prompts": {},
+  "sessions": {
+    "s_270495d54d89ef": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "47579786-8381-4b25-bbe2-49791c54561c",
+        "model": "unknown"
+      },
+      "human_author": "Vikas.Yadav <vikas.yadav@eneco.com>"
+    }
+  }
+}
