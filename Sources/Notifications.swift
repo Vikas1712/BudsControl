@@ -1,12 +1,12 @@
 import Foundation
 import UserNotifications
 
-/// macOS notifications for device switches. Each kind can be turned off in Settings.
+/// macOS notifications for device switches and low battery. Each kind can be turned off in Settings.
 final class Notifier {
     static let shared = Notifier()
     private var authorized: Bool?
 
-    enum Kind: String { case switched }
+    enum Kind: String { case switched, lowBattery }
 
     func enabled(_ kind: Kind) -> Bool {
         UserDefaults.standard.object(forKey: "notify." + kind.rawValue) as? Bool ?? true
@@ -28,5 +28,20 @@ final class Notifier {
             self?.authorized = granted
             if granted { send() }
         }
+    }
+}
+
+/// Warns once per discharge when either bud drops to 20 % or below, and again at 10 %.
+struct LowBatteryWatch {
+    private var warnedAt: Int?
+
+    mutating func update(level: Int?, charging: Bool, deviceName: String) {
+        guard let level else { return }
+        if charging || level > 25 { warnedAt = nil; return }
+        let threshold = level <= 10 ? 10 : level <= 20 ? 20 : nil
+        guard let threshold, warnedAt.map({ threshold < $0 }) ?? true else { return }
+        warnedAt = threshold
+        Notifier.shared.post(.lowBattery, title: "\(deviceName) battery low",
+                             body: "\(level)% left. Put them in the case soon.", id: "lowBattery")
     }
 }

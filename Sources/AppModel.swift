@@ -36,12 +36,18 @@ final class AppModel: ObservableObject {
     }
 
     private let releaseWarning = ReleaseWarning()
+    let estimator = BatteryEstimator()
+    let updates = UpdateChecker()
     private var observers: Set<AnyCancellable> = []
+    private var lowBattery = LowBatteryWatch()
 
     func start() {
         buds.start()
         releaseWarning.observe(buds)
         observeForNotifications()
+        estimator.observe(buds)
+        observeBattery()
+        updates.startAutomaticChecks { UserDefaults.standard.bool(forKey: "autoCheckUpdates") }
     }
 
     private func observeForNotifications() {
@@ -62,6 +68,26 @@ final class AppModel: ObservableObject {
                                      id: "switched")
             }
             .store(in: &observers)
+    }
+
+    private func observeBattery() {
+        Publishers.CombineLatest(buds.$left, buds.$right).receive(on: DispatchQueue.main)
+            .sink { [weak self] left, right in
+                guard let self else { return }
+                let level = [left?.level, right?.level].compactMap { $0 }.min()
+                let charging = left?.charging == true || right?.charging == true
+                // Battery tips come back after the buds have charged.
+                if charging { Self.undismissBatteryTips() }
+                self.lowBattery.update(level: level, charging: charging, deviceName: self.buds.deviceName)
+            }
+            .store(in: &observers)
+    }
+
+    private static func undismissBatteryTips() {
+        let key = "dismissedTips"
+        let ids = (UserDefaults.standard.string(forKey: key) ?? "").split(separator: ",").map(String.init)
+        let kept = ids.filter { !["critical", "remaining", "imbalance"].contains($0) }
+        if kept.count != ids.count { UserDefaults.standard.set(kept.joined(separator: ","), forKey: key) }
     }
 
     private func updatePacketLogging() {

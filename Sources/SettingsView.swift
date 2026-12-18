@@ -53,6 +53,12 @@ private struct GeneralSettings: View {
     @AppStorage("autoReleaseDelay") private var autoReleaseDelay = 60.0
     @AppStorage("autoTakeBack") private var autoTakeBack = true
     @AppStorage("notify.switched") private var notifySwitched = true
+    @AppStorage("notify.lowBattery") private var notifyLowBattery = true
+    @AppStorage("menuBarBattery") private var menuBarBattery = MenuBarBattery.lowest
+    @AppStorage("showTips") private var showTips = true
+    @AppStorage("dismissedTips") private var dismissedTips = ""
+    @AppStorage("autoCheckUpdates") private var autoCheckUpdates = false
+    @ObservedObject private var updates = AppModel.shared.updates
 
     var body: some View {
         Form {
@@ -85,6 +91,44 @@ private struct GeneralSettings: View {
                     Text("When the buds connect, put back the noise mode and low latency you last picked in Buds Control.")
                 }
                 Toggle("Show HUD when a shortcut changes mode", isOn: $showHUD)
+                Picker("Menu bar battery", selection: $menuBarBattery) {
+                    ForEach(MenuBarBattery.allCases) { Text($0.title).tag($0) }
+                }
+                Toggle(isOn: $showTips) {
+                    Text("Show tips in the menu")
+                    Text("Low battery and time-left reminders. Dismissed tips stay hidden.")
+                }
+                if !dismissedTips.isEmpty {
+                    Button("Show dismissed tips again") { dismissedTips = "" }
+                }
+                Toggle("Notify when a bud's battery is low", isOn: $notifyLowBattery)
+            }
+
+            Section {
+                Toggle(isOn: $autoCheckUpdates) {
+                    Text("Check for updates automatically")
+                    Text("Once a day, Buds Control asks GitHub (api.github.com) for the latest release. Off by default; nothing is sent until you turn it on or press Check now.")
+                }
+                LabeledContent("Version \(UpdateChecker.currentVersion)") {
+                    if let update = updates.available {
+                        switch updates.install {
+                        case .downloading: ProgressView("Downloading…").controlSize(.small)
+                        case .installing: ProgressView("Installing…").controlSize(.small)
+                        default:
+                            Button("Update to \(update.version)…") { updates.promptAndInstall() }
+                                .buttonStyle(.glassProminent)
+                        }
+                    } else {
+                        Button(updates.checking ? "Checking…" : "Check now") { updates.check() }
+                            .buttonStyle(.glass)
+                            .disabled(updates.checking)
+                    }
+                }
+                if let result = updates.lastResult {
+                    Text(result).font(.caption).foregroundStyle(.secondary)
+                }
+            } header: {
+                Text("Updates")
             }
 
             Section {
