@@ -1,0 +1,23 @@
+Sources/BudsController.swift
+  s_270495d54d89ef::t_cfc2c5758b562d 28-31,409,411-444,624,627
+Sources/DeviceSwitcher.swift
+  s_270495d54d89ef::t_fd5de5a37eeea8 43
+Sources/MenuView.swift
+  s_270495d54d89ef::t_58ee2285ecd47d 47,177,218-219,224-225,229
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "edb9106d293feb0fbcef7996426af65cf540e035",
+  "prompts": {},
+  "sessions": {
+    "s_270495d54d89ef": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "47579786-8381-4b25-bbe2-49791c54561c",
+        "model": "unknown"
+      },
+      "human_author": "Vikas.Yadav <vikas.yadav@eneco.com>"
+    }
+  }
+}
