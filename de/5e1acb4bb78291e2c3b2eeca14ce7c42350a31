@@ -1,0 +1,23 @@
+Sources/AudioRouting.swift
+  s_270495d54d89ef::t_18d153a1f50756 55-66
+Sources/BudsController.swift
+  s_270495d54d89ef::t_36875f66aefea2 410,514,593-635
+Sources/SettingsView.swift
+  s_270495d54d89ef::t_908b3198dbc72e 48,121-124
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "de5e1acb4bb78291e2c3b2eeca14ce7c42350a31",
+  "prompts": {},
+  "sessions": {
+    "s_270495d54d89ef": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "47579786-8381-4b25-bbe2-49791c54561c",
+        "model": "unknown"
+      },
+      "human_author": "Vikas.Yadav <vikas.yadav@eneco.com>"
+    }
+  }
+}
