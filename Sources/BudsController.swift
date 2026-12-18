@@ -44,6 +44,28 @@ final class BudsController: NSObject, ObservableObject, IOBluetoothRFCOMMChannel
     @Published private(set) var left: Battery?
     @Published private(set) var right: Battery?
     @Published private(set) var caseBattery: Battery?
+    /// The last level seen for each part (1 left, 2 right, 3 case) and when, kept across launches so
+    /// the cards can show it greyed while the buds are in the case and report nothing.
+    @Published private(set) var lastKnown: [Int: LastReading] = BudsController.loadLastKnown()
+
+    struct LastReading: Codable, Equatable {
+        var level: Int
+        var date: Date
+    }
+
+    private static let lastKnownKey = "lastKnownBattery"
+
+    private static func loadLastKnown() -> [Int: LastReading] {
+        guard let data = UserDefaults.standard.data(forKey: lastKnownKey),
+              let saved = try? JSONDecoder().decode([Int: LastReading].self, from: data) else { return [:] }
+        return saved
+    }
+
+    private func remember(part: Int, level: Int) {
+        guard level > 0 else { return }
+        lastKnown[part] = LastReading(level: level, date: Date())
+        if let data = try? JSONEncoder().encode(lastKnown) { UserDefaults.standard.set(data, forKey: Self.lastKnownKey) }
+    }
     /// Low-latency ("game") mode.
     @Published private(set) var gameMode: Bool?
     @Published private(set) var eqID: UInt8?
@@ -1098,9 +1120,11 @@ final class BudsController: NSObject, ObservableObject, IOBluetoothRFCOMMChannel
         for _ in 0..<count where i + 1 < p.count {
             let battery = Battery(level: Int(p[i + 1] & 0x7F), charging: p[i + 1] & 0x80 != 0)
             switch p[i] {
-            case 1: left = battery
-            case 2: right = battery
-            case 3: caseBattery = (battery.level > 0 || battery.charging) ? battery : nil
+            case 1: left = battery; remember(part: 1, level: battery.level)
+            case 2: right = battery; remember(part: 2, level: battery.level)
+            case 3:
+                caseBattery = (battery.level > 0 || battery.charging) ? battery : nil
+                if caseBattery != nil { remember(part: 3, level: battery.level) }
             default: break
             }
             i += 2
@@ -1125,6 +1149,8 @@ final class BudsController: NSObject, ObservableObject, IOBluetoothRFCOMMChannel
         level = nil
         noiseBit = nil
         left = nil; right = nil; caseBattery = nil
+        lastKnown = [:]
+        UserDefaults.standard.removeObject(forKey: Self.lastKnownKey)
         gameMode = nil
         eqID = nil
         pendingEQID = nil
