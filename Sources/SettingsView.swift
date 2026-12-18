@@ -45,6 +45,7 @@ private struct GeneralSettings: View {
     @AppStorage("autoRelease") private var autoRelease = false
     @AppStorage("autoReleaseDelay") private var autoReleaseDelay = 60.0
     @AppStorage("autoTakeBack") private var autoTakeBack = true
+    @AppStorage("autoSwitchOnCalls") private var autoSwitchOnCalls = false
     @AppStorage("notify.lowBattery") private var notifyLowBattery = true
     @AppStorage("notify.switched") private var notifySwitched = true
     @AppStorage("menuBarBattery") private var menuBarBattery = MenuBarBattery.lowest
@@ -116,6 +117,10 @@ private struct GeneralSettings: View {
                 Toggle(isOn: $autoTakeBack) {
                     Text("Bring the buds back when this Mac plays audio")
                     Text("While they're with your phone, start playing something here and they reconnect to this Mac.")
+                }
+                Toggle(isOn: $autoSwitchOnCalls) {
+                    Text("Switch for calls")
+                    Text("When an app on this Mac starts using the microphone (FaceTime, Teams, Zoom), take the buds back, and hand them to your phone again 10 s after the call ends. Any recording counts.")
                 }
                 LabeledContent("This Mac") {
                     if buds.released {

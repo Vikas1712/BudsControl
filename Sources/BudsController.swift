@@ -407,6 +407,7 @@ final class BudsController: NSObject, ObservableObject, IOBluetoothRFCOMMChannel
     /// Mac" (or connecting from System Settings) brings them back.
     func releaseToOtherDevice(reason: String = "asked") {
         guard !released else { return }
+        if reason != "call ended" { tookBackForCall = false }
         log?(.info, "releasing buds from this Mac (\(reason))")
         released = true
         releasedAt = Date()
@@ -510,7 +511,7 @@ final class BudsController: NSObject, ObservableObject, IOBluetoothRFCOMMChannel
         idleTimer?.invalidate()
         idleTimer = Self.timer(1, repeats: true) { [weak self] in
             guard let self else { return }
-            if self.released { self.takeBackTick() } else { self.idleTick() }
+            if self.released { self.takeBackTick(); self.callStartTick() } else { self.idleTick(); self.callEndTick() }
         }
     }
 
@@ -587,6 +588,49 @@ final class BudsController: NSObject, ObservableObject, IOBluetoothRFCOMMChannel
             DispatchQueue.main.asyncAfter(deadline: .now() + 20) { [weak self] in self?.restoreMutedOutput() }
         }
         useOnThisMac()
+    }
+
+    // MARK: Calls
+
+    /// Off by default: when an app on this Mac starts using the microphone (FaceTime, Teams, Zoom…)
+    /// while the buds are with the phone, take them back; when the mic goes quiet again, hand them
+    /// back to the phone. Dictation or any recording counts too, hence the opt-in.
+    var autoSwitchOnCalls: () -> Bool = { UserDefaults.standard.bool(forKey: "autoSwitchOnCalls") }
+
+    private var micSince: Date?
+    private var micQuietSince: Date?
+    private var tookBackForCall = false
+
+    private func micInUse() -> Bool {
+        BudsAudio.defaultInput().map { BudsAudio.isRunning($0) } ?? false
+    }
+
+    private func callStartTick() {
+        guard autoSwitchOnCalls(), Date().timeIntervalSince(releasedAt) > 8, micInUse() else { micSince = nil; return }
+        let since = micSince ?? Date()
+        micSince = since
+        // A second of mic use isn't a call.
+        guard Date().timeIntervalSince(since) >= 3 else { return }
+        micSince = nil
+        log?(.info, "this Mac started using the microphone, bringing the buds back for the call")
+        tookBackForCall = true
+        micQuietSince = nil
+        useOnThisMac()
+    }
+
+    private func callEndTick() {
+        guard tookBackForCall else { micQuietSince = nil; return }
+        guard autoSwitchOnCalls(), link == .connected else { return }
+        if micInUse() { micQuietSince = nil; return }
+        let since = micQuietSince ?? Date()
+        micQuietSince = since
+        guard Date().timeIntervalSince(since) >= 10 else { return }
+        tookBackForCall = false
+        micQuietSince = nil
+        if otherHostConnected {
+            log?(.info, "the call ended, handing the buds back to the phone")
+            releaseToOtherDevice(reason: "call ended")
+        }
     }
 
     private func restoreMutedOutput() {
