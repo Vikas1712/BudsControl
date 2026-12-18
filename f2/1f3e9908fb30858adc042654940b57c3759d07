@@ -1,0 +1,21 @@
+Sources/BatteryCards.swift
+  s_270495d54d89ef::t_15b6b7db310284 9-10,12-13,33-36,40,46,48,51,64-72,76
+Sources/BudsController.swift
+  s_270495d54d89ef::t_8b36b8a3be3d7d 47-68,1123-1127,1152-1153
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f21f3e9908fb30858adc042654940b57c3759d07",
+  "prompts": {},
+  "sessions": {
+    "s_270495d54d89ef": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "47579786-8381-4b25-bbe2-49791c54561c",
+        "model": "unknown"
+      },
+      "human_author": "Vikas.Yadav <vikas.yadav@eneco.com>"
+    }
+  }
+}
