@@ -41,6 +41,11 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
     <key>CFBundleVersion</key><string>12</string>
     <key>LSMinimumSystemVersion</key><string>14.0</string>
     <key>LSUIElement</key><true/>
+    <key>CFBundleURLTypes</key>
+    <array><dict>
+        <key>CFBundleURLName</key><string>io.github.amarsakore.budscontrol</string>
+        <key>CFBundleURLSchemes</key><array><string>budscontrol</string></array>
+    </dict></array>
     <key>NSBluetoothAlwaysUsageDescription</key>
     <string>Buds Control talks to your earbuds to switch noise cancellation, equalizer, and settings.</string>
 </dict>

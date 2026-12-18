@@ -36,8 +36,12 @@ final class AppModel: ObservableObject {
     private var observers: Set<AnyCancellable> = []
     private var lowBattery = LowBatteryWatch()
 
+    private let urlReceiver = URLReceiver()
+
     func start() {
         buds.start()
+        // Registered here rather than with .onOpenURL: the popover's view doesn't exist while it's closed.
+        urlReceiver.install { [weak self] url in self?.handle(url: url) }
         releaseWarning.observe(buds)
         estimator.observe(buds)
         observeForNotifications()
@@ -97,6 +101,22 @@ final class AppModel: ObservableObject {
         case .off: buds.setMode(.off)
         }
         if showHUD, let mode = buds.mode { HUD.shared.show(mode: mode, level: buds.level, deviceName: buds.deviceName) }
+    }
+
+    /// `budscontrol://release | mac | toggle | anc | transparency | off | cycle`, so Shortcuts
+    /// ("Open URLs"), Terminal (`open budscontrol://release`) and automations can drive the app.
+    func handle(url: URL) {
+        guard url.scheme == "budscontrol" else { return }
+        switch url.host?.lowercased() {
+        case "release": buds.releaseToOtherDevice(reason: "url")
+        case "mac": buds.useOnThisMac()
+        case "toggle": perform(.switchDevice)
+        case "anc": perform(.anc)
+        case "transparency": perform(.transparency)
+        case "off": perform(.off)
+        case "cycle": perform(.cycle)
+        default: buds.log?(.info, "unknown URL \(url.absoluteString)")
+        }
     }
 
     /// While a recorder is listening, its keys must reach it instead of firing the old shortcut.
@@ -188,5 +208,24 @@ final class PacketLog: ObservableObject {
             let tag = switch e.direction { case .sent: "→"; case .received: "←"; case .info: "·" }
             return "\(f.string(from: e.date)) \(tag) \(e.text)"
         }.joined(separator: "\n")
+    }
+}
+
+/// Receives `budscontrol://` URLs as Apple Events (an NSObject, since the event manager dispatches
+/// through the Objective-C runtime).
+final class URLReceiver: NSObject {
+    private var handler: ((URL) -> Void)?
+
+    func install(_ handler: @escaping (URL) -> Void) {
+        self.handler = handler
+        NSAppleEventManager.shared().setEventHandler(self, andSelector: #selector(receive(_:reply:)),
+                                                     forEventClass: AEEventClass(kInternetEventClass),
+                                                     andEventID: AEEventID(kAEGetURL))
+    }
+
+    @objc private func receive(_ event: NSAppleEventDescriptor, reply: NSAppleEventDescriptor) {
+        guard let string = event.paramDescriptor(forKeyword: keyDirectObject)?.stringValue,
+              let url = URL(string: string) else { return }
+        DispatchQueue.main.async { self.handler?(url) }
     }
 }
