@@ -1,0 +1,33 @@
+README.md
+  s_270495d54d89ef::t_f5bc2b7deeb1c5 15-20
+Sources/AppModel.swift
+  s_270495d54d89ef::t_f349c715e1f945 1,38-41,44-65
+Sources/BatteryRing.swift
+  s_270495d54d89ef::t_3598c7eacc1817 10-12,21-26,41-67,70-82
+Sources/MenuView.swift
+  s_270495d54d89ef::t_5fe9a18fc133f0 6,8-9,24,28,39,42,46-67,134-139
+Sources/MoreControls.swift
+  s_270495d54d89ef::t_d4b1efdff9f312 49,55
+Sources/SettingsView.swift
+  s_270495d54d89ef::t_aebc5d4221834c 52-55,88-98
+Sources/main.swift
+  s_270495d54d89ef::t_b7a0b807502893 7,15,18-19
+build.sh
+  s_270495d54d89ef::t_8af66c28937667 14
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "4f7fc2335a86e240c5248ac637a9075f895477ab",
+  "prompts": {},
+  "sessions": {
+    "s_270495d54d89ef": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "47579786-8381-4b25-bbe2-49791c54561c",
+        "model": "unknown"
+      },
+      "human_author": "Vikas.Yadav <vikas.yadav@eneco.com>"
+    }
+  }
+}
