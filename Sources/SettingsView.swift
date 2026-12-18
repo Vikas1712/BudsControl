@@ -28,7 +28,7 @@ struct SettingsView: View {
         }
         .frame(width: 560)
         .frame(minHeight: 480)
-        .onChange(of: developerMode) { _, on in if !on && ui.tab == "developer" { ui.tab = "general" } }
+        .onChange(of: model.developerMode) { _, on in if !on && ui.tab == "developer" { ui.tab = "general" } }
     }
 }
 
