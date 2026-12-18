@@ -40,7 +40,7 @@ struct DeviceSwitcher: View {
     }
 
     private func busy(_ target: Target) -> Bool {
-        target == .mac && !buds.released && buds.link == .connecting
+        target == .mac && !buds.released && (buds.link == .connecting || buds.takingBack)
     }
 
     private func select(_ target: Target) {

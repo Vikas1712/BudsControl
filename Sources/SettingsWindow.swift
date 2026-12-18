@@ -14,8 +14,17 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
         // window is open so it comes to the front and gets keyboard input.
         NSApp.setActivationPolicy(.regular)
         if !window.isVisible { window.center() }
-        window.makeKeyAndOrderFront(nil)
-        NSApp.activate(ignoringOtherApps: true)
+        // The popover and its ••• menu are still closing and holding focus, and the policy change
+        // applies a moment later, so a single ordering call often lost. Bring the window forward
+        // now, again on the next run-loop turn, and once more after the animations finish.
+        func front() {
+            NSApp.activate(ignoringOtherApps: true)
+            window.makeKeyAndOrderFront(nil)
+            window.orderFrontRegardless()
+        }
+        front()
+        DispatchQueue.main.async(execute: front)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15, execute: front)
     }
 
     private func make() -> NSWindow {
