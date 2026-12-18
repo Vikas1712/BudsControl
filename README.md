@@ -12,9 +12,12 @@ on OnePlus, Oppo, Realme buds without the phone app.</p>
 - **One-click noise control:** Off, Transparency and Noise Cancellation, plus the ANC levels your model
   has (Smart, Max, Moderate, Mild, Adaptive), in a compact popover (Liquid Glass on macOS 26, plain
   materials on 14–15).
-- **Battery at a glance:** the menu bar icon is ringed by the earbuds' battery level; the popover shows
-  left, right and case.
-- **More controls** behind the ⌄ button next to •••:
+- **Battery at a glance:** the menu bar can show the battery next to the icon (lowest bud, or left and
+  right); the popover has a card for each bud and the case with in-ear / charging status, and the
+  header estimates the listening time left.
+- **Tips and notifications:** one suggestion at a time when it's useful (a bud running low, little
+  listening time left), each dismissible, and an optional low-battery notification.
+ the ⌄ button next to •••:
   - **Equalizer:** the built-in presets (Balanced, Vocal, Bass) and your custom EQ, with six band sliders
   - **Low latency** mode for games and video
   - **Find my earbuds:** play a loud sound to locate them

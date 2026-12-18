@@ -49,6 +49,10 @@ private struct GeneralSettings: View {
     @AppStorage("showHUD") private var showHUD = true
     @AppStorage("autoConnect") private var autoConnect = true
     @AppStorage("rememberSettings") private var rememberSettings = false
+    @AppStorage("notify.lowBattery") private var notifyLowBattery = true
+    @AppStorage("menuBarBattery") private var menuBarBattery = MenuBarBattery.lowest
+    @AppStorage("showTips") private var showTips = true
+    @AppStorage("dismissedTips") private var dismissedTips = ""
 
     var body: some View {
         Form {
@@ -81,6 +85,17 @@ private struct GeneralSettings: View {
                     Text("When the buds connect, put back the noise mode and low latency you last picked in Buds Control.")
                 }
                 Toggle("Show HUD when a shortcut changes mode", isOn: $showHUD)
+                Picker("Menu bar battery", selection: $menuBarBattery) {
+                    ForEach(MenuBarBattery.allCases) { Text($0.title).tag($0) }
+                }
+                Toggle(isOn: $showTips) {
+                    Text("Show tips in the menu")
+                    Text("Low battery and time-left reminders. Dismissed tips stay hidden.")
+                }
+                if !dismissedTips.isEmpty {
+                    Button("Show dismissed tips again") { dismissedTips = "" }
+                }
+                Toggle("Notify when a bud's battery is low", isOn: $notifyLowBattery)
             }
 
             Section {
