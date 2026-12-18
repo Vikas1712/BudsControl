@@ -25,7 +25,10 @@ final class BudsController: NSObject, ObservableObject, IOBluetoothRFCOMMChannel
     enum Wear: Int { case inCase = 0, outOfEar = 1, inEar = 3 }
 
     @Published private(set) var link: LinkState = .searching {
-        didSet { if link == .connecting && oldValue != .connecting { armConnectingWatchdog() } }
+        didSet {
+            if link == .connecting && oldValue != .connecting { armConnectingWatchdog() }
+            if link == .connected { endTakeBack() }
+        }
     }
     @Published private(set) var deviceName = "Earbuds"
     /// The Mac let go of the buds on purpose (so the phone can have them). While set, the app doesn't
@@ -401,12 +404,44 @@ final class BudsController: NSObject, ObservableObject, IOBluetoothRFCOMMChannel
     func useOnThisMac() {
         log?(.info, "taking buds back to this Mac")
         released = false
-        lastPage = .distantPast
-        pageInFlight = false
         failedOpens = 0
         wantDefaultOutput = true
+        beginTakeBack()
         restart()
-        pageBuds()
+        pageBuds(force: true)
+    }
+
+    // MARK: Take-back retries
+
+    /// True from "Use on this Mac" until the buds are connected again (or ~30 s have passed), so the
+    /// popover can say "Connecting…" instead of Retry while the buds are being paged.
+    @Published private(set) var takingBack = false
+    private var takeBackUntil = Date.distantPast
+    private var takeBackTimer: Timer?
+
+    private func beginTakeBack() {
+        takingBack = true
+        takeBackUntil = Date() + 30
+        lastPage = .distantPast
+        pageInFlight = false
+        takeBackTimer?.invalidate()
+        // A page can fail or time out (the phone is busy with the buds); keep asking every 4 s
+        // rather than waiting out the usual 15 s between attempts.
+        takeBackTimer = Self.timer(4, repeats: true) { [weak self] in
+            guard let self, self.takingBack else { return }
+            if Date() >= self.takeBackUntil { self.endTakeBack(); return }
+            guard self.link != .connected, self.link != .connecting, self.findBuds() == nil else { return }
+            self.lastPage = .distantPast
+            self.pageInFlight = false
+            self.pageBuds(force: true)
+        }
+    }
+
+    private func endTakeBack() {
+        guard takingBack else { return }
+        takingBack = false
+        takeBackTimer?.invalidate()
+        takeBackTimer = nil
     }
 
     /// Set when the buds are brought back on purpose, so the output follows once they're up.
@@ -586,10 +621,10 @@ final class BudsController: NSObject, ObservableObject, IOBluetoothRFCOMMChannel
 
     /// Out of the case, the buds often reconnect only to the phone. Ask them to
     /// connect to this Mac too. At most one attempt every 15 s; each one gives up after ~5 s.
-    private func pageBuds() {
+    private func pageBuds(force: Bool = false) {
         // A request that never reported back (the buds vanished mid-page) doesn't block new ones.
         if pageInFlight, Date().timeIntervalSince(lastPage) > 30 { pageInFlight = false }
-        guard !released, autoConnect(), !pageInFlight, Date().timeIntervalSince(lastPage) > 15 else { return }
+        guard !released, force || autoConnect(), !pageInFlight, force || Date().timeIntervalSince(lastPage) > 15 else { return }
         guard let target = pairedBuds() else { return }
         pageInFlight = true
         lastPage = Date()
