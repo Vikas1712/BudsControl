@@ -18,7 +18,7 @@ final class UpdateChecker: ObservableObject {
     @Published private(set) var lastResult: String?
     @Published private(set) var install: InstallState = .idle
 
-    private static let endpoint = URL(string: "https://api.github.com/repos/amarsakore/BudsControl/releases/latest")!
+    private static let endpoint = URL(string: "https://api.github.com/repos/Vikas1712/BudsControl/releases?per_page=1")!
     private static let bundleID = "io.github.amarsakore.budscontrol"
     private var timer: Timer?
 
@@ -45,7 +45,8 @@ final class UpdateChecker: ObservableObject {
         URLSession.shared.dataTask(with: request) { [weak self] data, _, error in
             var release: Release?
             var message: String
-            if let data, let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+            // Newest release first, release candidates included.
+            if let data, let json = (try? JSONSerialization.jsonObject(with: data) as? [[String: Any]])?.first,
                let tag = json["tag_name"] as? String,
                let page = (json["html_url"] as? String).flatMap(URL.init(string:)) {
                 let version = tag.hasPrefix("v") ? String(tag.dropFirst()) : tag
@@ -77,7 +78,9 @@ final class UpdateChecker: ObservableObject {
     }
 
     static func isNewer(_ a: String, than b: String) -> Bool {
-        let x = a.split(separator: ".").map { Int($0) ?? 0 }, y = b.split(separator: ".").map { Int($0) ?? 0 }
+        // "1.5.1-rc1" counts as 1.5.1: the leading digits of each part.
+        func parts(_ v: String) -> [Int] { v.split(separator: ".").map { Int($0.prefix { $0.isNumber }) ?? 0 } }
+        let x = parts(a), y = parts(b)
         for i in 0..<max(x.count, y.count) {
             let l = i < x.count ? x[i] : 0, r = i < y.count ? y[i] : 0
             if l != r { return l > r }
