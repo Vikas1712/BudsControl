@@ -1,0 +1,27 @@
+README.md
+  s_270495d54d89ef::t_cf5de9881325cf 17-21
+Sources/AppModel.swift
+  s_270495d54d89ef::t_273cb2b6435aed 37-38,41
+Sources/MenuView.swift
+  s_270495d54d89ef::t_8fab8f127d65d6 6,88-94
+Sources/SettingsView.swift
+  s_270495d54d89ef::t_3bf2ff09a4620f 52-53,88-114
+Sources/main.swift
+  s_270495d54d89ef::t_6aeec087b07b2c 7,15
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c0dd3f522837768fdccdd0a23c09fc6480ef456d",
+  "prompts": {},
+  "sessions": {
+    "s_270495d54d89ef": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "47579786-8381-4b25-bbe2-49791c54561c",
+        "model": "unknown"
+      },
+      "human_author": "Vikas.Yadav <vikas.yadav@eneco.com>"
+    }
+  }
+}
