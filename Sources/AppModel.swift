@@ -1,3 +1,4 @@
+import Combine
 import Foundation
 import ServiceManagement
 import SwiftUI
@@ -34,8 +35,62 @@ final class AppModel: ObservableObject {
         registerShortcuts()
     }
 
+    let updates = UpdateChecker()
+    let estimator = BatteryEstimator()
+    private let releaseWarning = ReleaseWarning()
+    private var observers: Set<AnyCancellable> = []
+    private var lowBattery = LowBatteryWatch()
+
+    private let urlReceiver = URLReceiver()
+
     func start() {
         buds.start()
+        // Registered here rather than with .onOpenURL: the popover's view doesn't exist while it's closed.
+        urlReceiver.install { [weak self] url in self?.handle(url: url) }
+        releaseWarning.observe(buds)
+        estimator.observe(buds)
+        observeForNotifications()
+        updates.startAutomaticChecks { UserDefaults.standard.object(forKey: "autoCheckUpdates") as? Bool ?? true }
+    }
+
+    private func observeForNotifications() {
+        buds.$released.removeDuplicates().dropFirst().receive(on: DispatchQueue.main)
+            .sink { [weak self] released in
+                guard let self else { return }
+                if released {
+                    Notifier.shared.post(.switched, title: "Buds handed to \(self.buds.otherHostName ?? "your phone")",
+                                         body: "Play something on this Mac, or use the menu, to bring them back.", id: "switched")
+                }
+            }
+            .store(in: &observers)
+        // "Back on this Mac" once the control channel is up after a release. Synchronous (no
+        // receive(on:)) so it runs while cameBackFromRelease is still set.
+        buds.$link.removeDuplicates()
+            .scan((BudsController.LinkState.searching, BudsController.LinkState.searching)) { ($0.1, $1) }
+            .sink { [weak self] old, new in
+                guard let self, new == .connected, old != .connected, self.buds.cameBackFromRelease else { return }
+                Notifier.shared.post(.switched, title: "\(self.buds.deviceName) back on this Mac", body: "Audio is playing here again.",
+                                     id: "switched")
+            }
+            .store(in: &observers)
+        Publishers.CombineLatest(buds.$left, buds.$right).receive(on: DispatchQueue.main)
+            .sink { [weak self] left, right in
+                guard let self else { return }
+                let level = [left?.level, right?.level].compactMap { $0 }.min()
+                let charging = left?.charging == true || right?.charging == true
+                // Battery tips come back after the buds have charged.
+                if charging { Self.undismissBatteryTips() }
+                self.lowBattery.update(level: level, charging: charging,
+                                       deviceName: self.buds.deviceName)
+            }
+            .store(in: &observers)
+    }
+
+    private static func undismissBatteryTips() {
+        let key = "dismissedTips"
+        let ids = (UserDefaults.standard.string(forKey: key) ?? "").split(separator: ",").map(String.init)
+        let kept = ids.filter { !["critical", "remaining", "imbalance"].contains($0) }
+        if kept.count != ids.count { UserDefaults.standard.set(kept.joined(separator: ","), forKey: key) }
     }
 
     private func updatePacketLogging() {
@@ -49,13 +104,34 @@ final class AppModel: ObservableObject {
     }
 
     func perform(_ action: ShortcutAction) {
+        if action == .switchDevice {
+            buds.released ? buds.useOnThisMac() : buds.releaseToOtherDevice(reason: "shortcut")
+            return
+        }
         switch action {
+        case .switchDevice: break
         case .cycle: buds.cycleMode()
         case .anc: buds.setMode(.anc)
         case .transparency: buds.setMode(.transparency)
         case .off: buds.setMode(.off)
         }
         if showHUD, let mode = buds.mode { HUD.shared.show(mode: mode, level: buds.level, deviceName: buds.deviceName) }
+    }
+
+    /// `budscontrol://release | mac | toggle | anc | transparency | off | cycle`, so Shortcuts
+    /// ("Open URLs"), Terminal (`open budscontrol://release`) and automations can drive the app.
+    func handle(url: URL) {
+        guard url.scheme == "budscontrol" else { return }
+        switch url.host?.lowercased() {
+        case "release": buds.releaseToOtherDevice(reason: "url")
+        case "mac": buds.useOnThisMac()
+        case "toggle": perform(.switchDevice)
+        case "anc": perform(.anc)
+        case "transparency": perform(.transparency)
+        case "off": perform(.off)
+        case "cycle": perform(.cycle)
+        default: buds.log?(.info, "unknown URL \(url.absoluteString)")
+        }
     }
 
     /// While a recorder is listening, its keys must reach it instead of firing the old shortcut.
@@ -123,5 +199,24 @@ final class PacketLog: ObservableObject {
             let tag = switch e.direction { case .sent: "→"; case .received: "←"; case .info: "·" }
             return "\(f.string(from: e.date)) \(tag) \(e.text)"
         }.joined(separator: "\n")
+    }
+}
+
+/// Receives `budscontrol://` URLs as Apple Events (an NSObject, since the event manager dispatches
+/// through the Objective-C runtime).
+final class URLReceiver: NSObject {
+    private var handler: ((URL) -> Void)?
+
+    func install(_ handler: @escaping (URL) -> Void) {
+        self.handler = handler
+        NSAppleEventManager.shared().setEventHandler(self, andSelector: #selector(receive(_:reply:)),
+                                                     forEventClass: AEEventClass(kInternetEventClass),
+                                                     andEventID: AEEventID(kAEGetURL))
+    }
+
+    @objc private func receive(_ event: NSAppleEventDescriptor, reply: NSAppleEventDescriptor) {
+        guard let string = event.paramDescriptor(forKeyword: keyDirectObject)?.stringValue,
+              let url = URL(string: string) else { return }
+        DispatchQueue.main.async { self.handler?(url) }
     }
 }
