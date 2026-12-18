@@ -34,8 +34,11 @@ final class AppModel: ObservableObject {
         registerShortcuts()
     }
 
+    let updates = UpdateChecker()
+
     func start() {
         buds.start()
+        updates.startAutomaticChecks { UserDefaults.standard.bool(forKey: "autoCheckUpdates") }
     }
 
     private func updatePacketLogging() {

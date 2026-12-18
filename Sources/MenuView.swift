@@ -3,6 +3,7 @@ import SwiftUI
 struct MenuView: View {
     @ObservedObject var buds: BudsController
     @Environment(\.openWindow) private var openWindow
+    @ObservedObject var updates: UpdateChecker
     @AppStorage("moreExpanded") private var moreExpanded = false
 
     var body: some View {
@@ -84,6 +85,13 @@ struct MenuView: View {
             Button("Settings…") { openSettings() }.keyboardShortcut(",")
             Button("Reconnect") { buds.reconnect() }
             Divider()
+            if let update = updates.available {
+                Button("Update available: \(update.version)…") { updates.promptAndInstall() }
+            } else {
+                Button(updates.checking ? "Checking for updates…" : "Check for updates") { updates.check() }
+                    .disabled(updates.checking)
+            }
+            Button("Version \(UpdateChecker.currentVersion)") {}.disabled(true)
             Button("Quit Buds Control") { NSApp.terminate(nil) }.keyboardShortcut("q")
         } label: {
             Image(systemName: "ellipsis")
