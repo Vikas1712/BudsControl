@@ -14,6 +14,11 @@ on OnePlus, Oppo, Realme buds without the phone app.</p>
   materials on 14–15).
 - **Battery at a glance:** the menu bar icon is ringed by the earbuds' battery level; the popover shows
   left, right and case.
+- **Switch between this Mac and your phone:** with multipoint, the buds stay connected to both, but the
+  phone often can't take the audio while the Mac holds on to it. The **This Mac | Phone** switcher in the
+  popover (or a global shortcut) hands the buds over in one tap. Optionally, Buds Control lets go by itself
+  when the Mac has been silent for a while, with a few seconds' countdown to cancel, and takes the buds
+  back when the Mac starts playing audio (muting the speakers until they're back).
 - **More controls** behind the ⌄ button next to •••:
   - **Equalizer:** the built-in presets (Balanced, Vocal, Bass) and your custom EQ, with six band sliders
   - **Low latency** mode for games and video
@@ -111,6 +116,7 @@ such as the multipoint device list. Replies use the request command with the hig
 | `0x0109` | wear status |
 | `0x010C [01 01]` | noise mode → bitmask |
 | `0x0112` | paired devices (multipoint) |
+| `0x040B [01 <address> <action>]` | connect (`01`) / disconnect (`00`) a paired device; `02` forgets it (never sent) |
 | `0x0205 [count, ids…]` | subscribe to pushes (battery, wear and noise mode) |
 | `0x0204` | push from the buds; first byte is the subscription type |
 | `0x0108` / `0x0401 [01 side 01 gesture action]` | read / set touch gestures |

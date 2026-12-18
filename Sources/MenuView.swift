@@ -10,6 +10,7 @@ struct MenuView: View {
         GlassEffectContainer(spacing: 0) {
             VStack(spacing: 10) {
                 header
+                if showSwitcher { DeviceSwitcher(buds: buds).transition(.blurReplace) }
                 if buds.link == .connected {
                     // Only what this model has: no noise control at all on buds without ANC.
                     if buds.supports(.noiseControl) {
@@ -35,7 +36,12 @@ struct MenuView: View {
         .frame(width: 256)
         .animation(.spring(response: 0.42, dampingFraction: 0.74), value: buds.mode)
         .animation(.snappy(duration: 0.22), value: buds.link)
+        .animation(.snappy(duration: 0.22), value: buds.released)
         .animation(.spring(response: 0.38, dampingFraction: 0.82), value: moreExpanded)
+    }
+
+    private var showSwitcher: Bool {
+        buds.released || (buds.link == .connected && buds.hosts.contains { !$0.isThisMac && $0.connected })
     }
 
     /// The down arrow that reveals equalizer, low latency, find my earbuds and gestures.
@@ -83,6 +89,11 @@ struct MenuView: View {
         Menu {
             Button("Settings…") { openSettings() }.keyboardShortcut(",")
             Button("Reconnect") { buds.reconnect() }
+            if buds.released {
+                Button("Use on this Mac") { buds.useOnThisMac() }
+            } else if buds.link == .connected {
+                Button("Release to phone") { buds.releaseToOtherDevice() }
+            }
             Divider()
             Button("Quit Buds Control") { NSApp.terminate(nil) }.keyboardShortcut("q")
         } label: {
@@ -106,7 +117,7 @@ struct MenuView: View {
             if buds.mode == .anc, let level = buds.level { status += " · \(level.title)" }
             return buds.budsBattery.map { "\($0)% · \(status)" } ?? status
         case .connecting: return "Connecting…"
-        case .searching: return "Not connected"
+        case .searching: return buds.released ? "With \(buds.otherHostName ?? "your phone")" : "Not connected"
         }
     }
 
@@ -159,7 +170,12 @@ struct MenuView: View {
 
     // MARK: Disconnected
 
-    private var disconnected: some View {
+    @ViewBuilder private var disconnected: some View {
+        // Released: the switcher above already says where the buds are and how to bring them back.
+        if !buds.released { disconnectedRow }
+    }
+
+    private var disconnectedRow: some View {
         HStack(spacing: 8) {
             if buds.link == .connecting { ProgressView().controlSize(.small) }
             Text(buds.link == .connecting ? "Connecting…" : "Buds not connected to this Mac")
