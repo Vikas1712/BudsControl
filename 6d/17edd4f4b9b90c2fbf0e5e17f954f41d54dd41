@@ -1,0 +1,19 @@
+build.sh
+  s_270495d54d89ef::t_28fdaf9cbb9518 44-48
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "6d17edd4f4b9b90c2fbf0e5e17f954f41d54dd41",
+  "prompts": {},
+  "sessions": {
+    "s_270495d54d89ef": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "47579786-8381-4b25-bbe2-49791c54561c",
+        "model": "unknown"
+      },
+      "human_author": "Vikas.Yadav <vikas.yadav@eneco.com>"
+    }
+  }
+}
