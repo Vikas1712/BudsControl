@@ -53,6 +53,8 @@ private struct GeneralSettings: View {
     @AppStorage("menuBarBattery") private var menuBarBattery = MenuBarBattery.lowest
     @AppStorage("showTips") private var showTips = true
     @AppStorage("dismissedTips") private var dismissedTips = ""
+    @AppStorage("autoCheckUpdates") private var autoCheckUpdates = false
+    @ObservedObject private var updates = AppModel.shared.updates
 
     var body: some View {
         Form {
@@ -96,6 +98,33 @@ private struct GeneralSettings: View {
                     Button("Show dismissed tips again") { dismissedTips = "" }
                 }
                 Toggle("Notify when a bud's battery is low", isOn: $notifyLowBattery)
+            }
+
+            Section {
+                Toggle(isOn: $autoCheckUpdates) {
+                    Text("Check for updates automatically")
+                    Text("Once a day, Buds Control asks GitHub (api.github.com) for the latest release. Off by default; nothing is sent until you turn it on or press Check now.")
+                }
+                LabeledContent("Version \(UpdateChecker.currentVersion)") {
+                    if let update = updates.available {
+                        switch updates.install {
+                        case .downloading: ProgressView("Downloading…").controlSize(.small)
+                        case .installing: ProgressView("Installing…").controlSize(.small)
+                        default:
+                            Button("Update to \(update.version)…") { updates.promptAndInstall() }
+                                .buttonStyle(.glassProminent)
+                        }
+                    } else {
+                        Button(updates.checking ? "Checking…" : "Check now") { updates.check() }
+                            .buttonStyle(.glass)
+                            .disabled(updates.checking)
+                    }
+                }
+                if let result = updates.lastResult {
+                    Text(result).font(.caption).foregroundStyle(.secondary)
+                }
+            } header: {
+                Text("Updates")
             }
 
             Section {

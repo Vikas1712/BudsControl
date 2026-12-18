@@ -5,6 +5,7 @@ struct BudsControlApp: App {
     @ObservedObject private var model = AppModel.shared
     @ObservedObject private var buds = AppModel.shared.buds
     @AppStorage("menuBarBattery") private var menuBarBattery = MenuBarBattery.lowest
+    @ObservedObject private var updates = AppModel.shared.updates
 
     init() {
         AppModel.shared.start()
@@ -12,7 +13,7 @@ struct BudsControlApp: App {
 
     var body: some Scene {
         MenuBarExtra {
-            MenuView(buds: buds, estimator: AppModel.shared.estimator)
+            MenuView(buds: buds, estimator: AppModel.shared.estimator, updates: updates)
         } label: {
             // Earbuds glyph inside a ring showing the earbuds' battery; dimmed while disconnected.
             Image(nsImage: MenuBarIcon.image(level: buds.budsBattery, connected: buds.link == .connected,

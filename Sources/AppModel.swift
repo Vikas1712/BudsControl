@@ -36,6 +36,7 @@ final class AppModel: ObservableObject {
     }
 
     let estimator = BatteryEstimator()
+    let updates = UpdateChecker()
     private var observers: Set<AnyCancellable> = []
     private var lowBattery = LowBatteryWatch()
 
@@ -43,6 +44,7 @@ final class AppModel: ObservableObject {
         buds.start()
         estimator.observe(buds)
         observeBattery()
+        updates.startAutomaticChecks { UserDefaults.standard.bool(forKey: "autoCheckUpdates") }
     }
 
     private func observeBattery() {

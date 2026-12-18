@@ -17,7 +17,12 @@ on OnePlus, Oppo, Realme buds without the phone app.</p>
   header estimates the listening time left.
 - **Tips and notifications:** one suggestion at a time when it's useful (a bud running low, little
   listening time left), each dismissible, and an optional low-battery notification.
- the ⌄ button next to •••:
+- **Updates, only when you ask:** *Check for updates* in the ••• menu or Settings looks for a new release on
+  GitHub and can install it in place. An optional daily check is off by default. When it's on (or when you
+  check by hand) the app contacts `api.github.com` and, to install, the release download on `github.com`;
+  it never contacts anything otherwise. The app is ad-hoc signed, so an update is only checked for the
+  right bundle ID and a newer version, not for a signature.
+- **More controls** behind the ⌄ button next to •••:
   - **Equalizer:** the built-in presets (Balanced, Vocal, Bass) and your custom EQ, with six band sliders
   - **Low latency** mode for games and video
   - **Find my earbuds:** play a loud sound to locate them
